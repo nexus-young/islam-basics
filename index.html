@@ -384,7 +384,7 @@ function save(){
   dirty=true;flush();updHeader();
 }
 async function flush(){
-  if(!db||!myId||isOwner!==true||saving||!dirty)return;
+  if(!db||!myId||isOwner!==true||!serverMerged||saving||!dirty)return;
   saving=true;dirty=false;
   try{await db.doc('progress/'+myId).set({...st,pct:allPct(),updated:Date.now(),owner:true})}catch(e){dirty=true;console.warn('save failed',e)}
   saving=false;if(dirty)setTimeout(flush,800);
@@ -597,7 +597,7 @@ function drawPracBody(){
   }
 }
 function selfRate(good){const p=PHR[prac.pid];log(`Recorded and checked ${p.t}: ${good?'sounded right':'needs more work'}`);if(good&&st.best[p.id]==null)st.best[p.id]=0;save();toast(good?'Nice. Mark it memorised when you can say it without looking.':'Keep going. Listen, then try again.');refreshPhrase(p.id)}
-let listening=false,lastHeard=null,firstSnap=true;
+let listening=false,lastHeard=null,firstSnap=true,serverMerged=false;
 function micClick(){
   if(listening){stopDict();return}
   stopAudio();prac.heard='';prac.partial='';$('#heard').textContent='Listening…';$('#res').innerHTML='';
@@ -912,7 +912,8 @@ route();
         return;
       }
       const me=others.find(o=>o.id===myId);
-      if(me&&!snap.metadata?.fromCache){
+      const live=!snap.metadata?.fromCache;
+      if(me&&!serverMerged){
         const r=me.d;
         // merge cloud and local: keep the union so nothing learned is lost
         const merged=blank();['read','quiz','mem'].forEach(k=>merged[k]=Object.assign({},r[k]||{},st[k]));
@@ -922,9 +923,9 @@ route();
         const changed=!r.owner||JSON.stringify([merged.read,merged.quiz,merged.mem,merged.best,merged.log.length,merged.days])!==JSON.stringify([r.read,r.quiz,r.mem,r.best,(r.log||[]).length,r.days]);
         const localChanged=JSON.stringify([merged.read,merged.quiz,merged.mem,merged.best,merged.days])!==JSON.stringify([st.read,st.quiz,st.mem,st.best,st.days]);
         st=merged;try{localStorage.setItem('ib-state',JSON.stringify(st))}catch(e){}
-        if(changed){dirty=true;flush()}
-        if(localChanged&&firstSnap&&!$('#dlg').open){const h=location.hash.slice(1);if(h!=='feedback')route();else updHeader()}
-      }else if(!me&&!snap.metadata?.fromCache&&(st.log.length||Object.keys(st.read).length)){dirty=true;flush()}
+        if(live){serverMerged=true;if(changed||dirty){dirty=true;flush()}}
+        if(localChanged&&!$('#dlg').open){const h=location.hash.slice(1);if(h!=='feedback')route();else updHeader()}
+      }else if(!me&&live&&!serverMerged){serverMerged=true;if(st.log.length||Object.keys(st.read).length||dirty){dirty=true;flush()}}
       if(!snap.metadata?.fromCache)firstSnap=false;
     },err=>console.warn(err));
   }catch(e){console.warn(e);dbState='none';if(location.hash==='#feedback')renderFeedback(true)}

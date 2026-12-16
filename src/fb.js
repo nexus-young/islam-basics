@@ -50,7 +50,7 @@ const db = {
   },
   collection(path) {
     const r = collection(fs, ...split(path));
-    return { onSnapshot: (next, err) => onSnapshot(r, { includeMetadataChanges: false }, next, err) };
+    return { onSnapshot: (next, err) => onSnapshot(r, { includeMetadataChanges: true }, next, err) };
   }
 };
 
