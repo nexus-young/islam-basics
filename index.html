@@ -632,6 +632,11 @@ document.addEventListener('click',e=>{
   const d=b.dataset;
   if(viewOnly&&(d.read||d.unread||d.mem||d.unmem||d.prac)){toast('View only');return}
   if(d.delsup){appSupporters.remove(d.delsup).then(()=>{toast('Removed');renderFeedback(true);const x=$('#supbox');if(x)x.open=true}).catch(()=>toast('Could not remove. Try again.'));return}
+  if(d.delans||d.delreq){if(!isOwner)return;
+    if(b.dataset.armed!=='1'){b.dataset.armed='1';b.dataset.lbl0=b.textContent;b.textContent='Tap again to delete';setTimeout(()=>{if(b.isConnected&&b.dataset.armed==='1'){b.dataset.armed='';b.textContent=b.dataset.lbl0}},4000);return}
+    b.disabled=true;const delAns=a=>{for(const m of [a.img,a.media])if(m&&m.id)db.doc('media/'+m.id).delete().catch(()=>{});return db.doc('answers/'+a.id).delete()};
+    (d.delans?delAns(ans.find(a=>a.id===d.delans)||{id:d.delans}):Promise.all(ans.filter(a=>a.req===d.delreq).map(delAns)).then(()=>db.doc('feedback/'+d.delreq).delete()))
+      .then(()=>toast(d.delans?'Recording removed':'Request deleted')).catch(()=>{b.disabled=false;toast('Could not delete. Try again.')});return}
   if(d.reqrec){const p=PHR[d.reqrec];openReq('recording',p.sec,p.id);return}
   if(d.ask){openReq('question',d.ask,null);return}
   if(d.resolve||d.reopen){const id=d.resolve||d.reopen;b.disabled=true;db.doc('feedback/'+id).update(d.resolve?{status:'resolved',resolvedAt:Date.now()}:{status:'open'}).catch(()=>{b.disabled=false;toast('Could not update. Try again.')});return}
@@ -689,7 +694,7 @@ function recBlock(p){
   const rs=fb.filter(r=>r.type==='recording'&&r.pid===p.id).sort((x,y)=>x.at-y.at);if(!rs.length)return '';
   const items=rs.map((r,i)=>{const as=ans.filter(a=>a.req===r.id&&a.by!==ownerIdEff()).sort((x,y)=>x.at-y.at);const open=r.status!=='resolved';
     return `<div class="rq"><b>Requested recording ${i+1}</b>${r.text?` <span class="when" style="display:inline">· ${esc(r.text)}</span>`:''}
-    ${as.map(a=>`<div class="an"><div class="when">${esc(first(a.by))} · ${esc(fmt(a.at))}</div>${mediaHTML(a)}</div>`).join('')}
+    ${as.map(a=>`<div class="an"><div class="when">${esc(first(a.by))} · ${esc(fmt(a.at))}</div>${mediaHTML(a)}${isOwner?`<button class="vlink" type="button" data-delans="${esc(a.id)}">Remove</button>`:''}</div>`).join('')}
     ${open&&!as.length&&isOwner?`<p class="when" style="margin:4px 0 0">Waiting for a recording.</p>`:''}${!isOwner&&db?replyForm(r):''}</div>`}).join('');
   return `<div class="recs">${items}</div>`}
 const replyForm=r=>{const rec=r.type==='recording';return `<form class="rf" data-rf="${esc(r.id)}">${rec?'':`<textarea rows="2" aria-label="${isOwner?'Add a note':'Your answer'}" placeholder="${isOwner?'Add a note':'Type your answer'}"></textarea>`}
@@ -699,9 +704,9 @@ function reqCard(r){
   return `<article class="fbc ${open?'':'res'}" data-req="${esc(r.id)}">
   <div class="fbh"><span class="badge ${r.type==='recording'?'rec':''}">${r.type==='recording'?ico('mic')+'Recording '+recNum(r):'Question'}</span>${s?`<a class="fbs" href="#${s.id}" data-goto="${s.id}|${esc(r.pid||'')}">${s.n}. ${esc(s.title)}${p?' · '+esc(p.t):''}</a>`:''}<span class="when">${esc(first(r.by))} · ${esc(fmt(r.at))}</span>${open?'':`<span class="dn">${ico('check')}Resolved</span>`}</div>
   ${r.text?`<p class="fbt">${esc(r.text)}</p>`:r.type==='recording'?`<p class="fbt">Please record yourself saying this.</p>`:''}
-  ${as.length?`<div class="ans">${as.map(a=>`<div class="an"><div class="when">${esc(first(a.by))} · ${esc(fmt(a.at))}</div>${mediaHTML(a)}</div>`).join('')}</div>`:''}
-  ${open||!isOwner?replyForm(r):''}
-  ${isOwner?`<div class="acts">${open?`<button class="ghost sm" data-resolve="${esc(r.id)}">${ico('check')}<span>Mark resolved</span></button>`:`<button class="ghost sm" data-reopen="${esc(r.id)}">Reopen</button>`}</div>`:''}
+  ${as.length?`<div class="ans">${as.map(a=>`<div class="an"><div class="when">${esc(first(a.by))} · ${esc(fmt(a.at))}</div>${mediaHTML(a)}${isOwner?`<button class="vlink" type="button" data-delans="${esc(a.id)}">Remove</button>`:''}</div>`).join('')}</div>`:''}
+  ${(open||!isOwner)&&!(isOwner&&r.type==='recording')?replyForm(r):''}
+  ${isOwner?`<div class="acts">${open?`<button class="ghost sm" data-resolve="${esc(r.id)}">${ico('check')}<span>Mark resolved</span></button>`:`<button class="ghost sm" data-reopen="${esc(r.id)}">Reopen</button>`}<button class="ghost sm" data-delreq="${esc(r.id)}">Delete request</button></div>`:''}
   </article>`}
 function composeHTML(){return `<form id="fbnew" class="fbc compose"><h3 style="font-size:20px;margin:0">Ask for feedback</h3>
   <div class="seg" role="radiogroup" aria-label="Type of request"><label><input type="radio" name="ty" value="question" checked>Question</label><label><input type="radio" name="ty" value="recording">Recording of a phrase</label></div>

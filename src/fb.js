@@ -3,7 +3,7 @@
 // so the rest of the page stays the same.
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut } from 'firebase/auth';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, getDoc, setDoc, updateDoc, onSnapshot, arrayUnion, arrayRemove } from 'firebase/firestore';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, arrayUnion, arrayRemove } from 'firebase/firestore';
 
 const cfg = window.FIREBASE_CONFIG;
 const configured = cfg && cfg.apiKey && !/PASTE/.test(cfg.apiKey);
@@ -46,7 +46,7 @@ const split = p => p.split('/').filter(Boolean);
 const db = {
   doc(path) {
     const r = doc(fs, ...split(path));
-    return { set: v => setDoc(r, v), update: v => updateDoc(r, v), get: () => getDoc(r) };
+    return { set: v => setDoc(r, v), update: v => updateDoc(r, v), get: () => getDoc(r), delete: () => deleteDoc(r) };
   },
   collection(path) {
     const r = collection(fs, ...split(path));
