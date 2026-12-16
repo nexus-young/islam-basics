@@ -131,6 +131,8 @@ dialog{border:0;border-radius:22px;padding:0;width:min(640px,calc(100% - 20px));
 dialog::backdrop{background:rgba(8,14,30,.6)}
 .dlg{padding:22px}
 .dlg .close{float:none;flex:none}
+.ph{scroll-margin-top:110px}
+.ph.flash{outline:3px solid var(--coral);outline-offset:3px;transition:outline-color 1s}
 .dhead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px}
 .dhead h2{font-size:24px;line-height:1.15}
 .res-top{display:flex;gap:14px;align-items:center;margin-top:8px}.res-top .score{flex:none}
@@ -416,8 +418,11 @@ function route(){
   document.body.classList.toggle('home',!sec&&h!=='activity'&&h!=='feedback');
   if(sec)renderSection(sec);else if(h==='activity')renderActivity();else if(h==='feedback')renderFeedback(true);else renderHome();
   updHeader(sec);window.scrollTo(0,0);
+  if(sec&&goFocus&&goFocus.sec===sec.id){const g=goFocus;goFocus=null;setTimeout(()=>{const el=g.pid&&document.getElementById('ph-'+g.pid);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1600)}},120)}
 }
-let curTab={},lastRoute=null;const openSet=new Set();
+let curTab={},lastRoute=null,goFocus=null;
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-goto]');if(!a)return;const [sid,pid]=a.dataset.goto.split('|');const sc=S.find(x=>x.id===sid);if(!sc)return;
+  e.preventDefault();curTab[sid]=pid?'say':(sc.cards.length?'learn':'say');if(pid)openSet.add('p:'+pid);goFocus={sec:sid,pid};if(location.hash==='#'+sid)route();else location.hash=sid},true);const openSet=new Set();
 const arrow='<span class="arr" aria-hidden="true"></span>';
 const crow=(key,title,sub,ph)=>`<button class="crow${ph?' ph-c':''}" data-exp="${key}" aria-expanded="false"><span class="tk">${ico('check')}</span><span class="ct">${esc(title)}</span><span class="cs">${sub}</span><span class="cv" aria-hidden="true"></span></button>`;
 function updHeader(sec){
@@ -472,8 +477,8 @@ function phraseHTML(p){
   </div>
   <div class="acts small">
     <button class="ghost" data-hide="${p.id}">${ico('eye')}<span>Test memory</span></button>
-    ${viewOnly?'':st.mem[p.id]?`<button class="ghost" data-unmem="${p.id}">Revise</button>`:`<button class="ghost" data-mem="${p.id}">${ico('check')}<span>Memorised</span></button>`}
     ${isOwner&&db?`<button class="ghost" data-reqrec="${p.id}">${ico('mic')}<span>Request recording</span></button>`:''}
+    ${viewOnly?'':st.mem[p.id]?`<button class="ghost" data-unmem="${p.id}">Revise</button>`:`<button class="ghost" data-mem="${p.id}">${ico('check')}<span>Memorised</span></button>`}
   </div>${recBlock(p)}
   ${hasAudio(p)?`<div class="src">${p.quran?'Recited by Mahmoud Khalil Al-Husary':'Recording from the Hisn al-Muslim audio collection'}</div>`:''}</div></div></article>`;
 }
@@ -674,7 +679,7 @@ function vnSync(m){const w=m.closest('.vn');if(!w)return;const b=w.querySelector
 ['play','pause','timeupdate','loadedmetadata','ended'].forEach(ev=>document.addEventListener(ev,e=>{const m=e.target;if(m&&m.closest&&m.closest('.vn')){if(ev==='ended')m.currentTime=0;vnSync(m)}},true));
 document.addEventListener('click',e=>{
   const b=e.target.closest&&e.target.closest('[data-vn],[data-showv],[data-seek],[data-unatt]');if(!b)return;
-  if(b.matches('[data-unatt]')){const f=b.closest('.rf');f._voice=null;f.querySelector('.prev').innerHTML='';return}
+  if(b.matches('[data-unatt]')){const f=b.closest('.rf');f._voice=null;f.querySelector('.prev').innerHTML='';const h=f.querySelector('[data-hold]');if(h)h.innerHTML=ico('mic')+'<span>Tap to record</span>';return}
   if(b.matches('[data-showv]')){const w=b.closest('.vwrap');const on=w.classList.toggle('showv');const v=w.querySelector('video');if(on){v.controls=true;w.querySelector('.vn').before(v)}else{v.controls=false;w.querySelector('.vn').append(v)}b.textContent=on?'Hide video':'Show video';return}
   const w=b.closest('.vwrap');const m=w.querySelector('video,audio');
   if(b.matches('[data-seek]')){const r=b.getBoundingClientRect();if(isFinite(m.duration))m.currentTime=m.duration*Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));return}
@@ -686,13 +691,13 @@ function recBlock(p){
     return `<div class="rq"><b>Requested recording ${i+1}</b>${r.text?` <span class="when" style="display:inline">· ${esc(r.text)}</span>`:''}
     ${as.map(a=>`<div class="an"><div class="when">${esc(first(a.by))} · ${esc(fmt(a.at))}</div>${mediaHTML(a)}</div>`).join('')}
     ${open&&!as.length&&isOwner?`<p class="when" style="margin:4px 0 0">Waiting for a recording.</p>`:''}${!isOwner&&db?replyForm(r):''}</div>`}).join('');
-  return `<div class="recs"><h4>${ico('mic')}Requested recordings</h4>${items}</div>`}
-const replyForm=r=>`<form class="rf" data-rf="${esc(r.id)}"><textarea rows="2" aria-label="${isOwner?'Add a note':'Your answer'}" placeholder="${isOwner?'Add a note':'Type your answer'}"></textarea>
-  <div class="acts">${assets?`<label class="fl">${ico('img')}<span>Add image</span><input type="file" accept="image/*" data-k="img"></label><button type="button" class="fl hold" data-hold>${ico('mic')}<span>Hold to record</span></button>`:''}<button class="pri sm" type="submit">${isOwner?'Add note':'Send answer'}</button></div><div class="prev"></div><div class="fsel when" aria-live="polite"></div></form>`;
+  return `<div class="recs">${items}</div>`}
+const replyForm=r=>{const rec=r.type==='recording';return `<form class="rf" data-rf="${esc(r.id)}">${rec?'':`<textarea rows="2" aria-label="${isOwner?'Add a note':'Your answer'}" placeholder="${isOwner?'Add a note':'Type your answer'}"></textarea>`}
+  <div class="acts">${assets?`${rec?'':`<label class="fl">${ico('img')}<span>Add image</span><input type="file" accept="image/*" data-k="img"></label>`}<button type="button" class="fl hold" data-hold>${ico('mic')}<span>Tap to record</span></button>`:''}<button class="pri sm" type="submit">${isOwner?(rec?'Add recording':'Add note'):(rec?'Send recording':'Send answer')}</button></div><div class="prev"></div><div class="fsel when" aria-live="polite"></div></form>`};
 function reqCard(r){
   const s=S.find(x=>x.id===r.sec),p=r.pid&&PHR[r.pid],as=ans.filter(a=>a.req===r.id).sort((x,y)=>x.at-y.at),open=r.status!=='resolved';
   return `<article class="fbc ${open?'':'res'}" data-req="${esc(r.id)}">
-  <div class="fbh"><span class="badge ${r.type==='recording'?'rec':''}">${r.type==='recording'?ico('mic')+'Recording '+recNum(r):'Question'}</span>${s?`<a class="fbs" href="#${s.id}">${s.n}. ${esc(s.title)}${p?' · '+esc(p.t):''}</a>`:''}<span class="when">${esc(first(r.by))} · ${esc(fmt(r.at))}</span>${open?'':`<span class="dn">${ico('check')}Resolved</span>`}</div>
+  <div class="fbh"><span class="badge ${r.type==='recording'?'rec':''}">${r.type==='recording'?ico('mic')+'Recording '+recNum(r):'Question'}</span>${s?`<a class="fbs" href="#${s.id}" data-goto="${s.id}|${esc(r.pid||'')}">${s.n}. ${esc(s.title)}${p?' · '+esc(p.t):''}</a>`:''}<span class="when">${esc(first(r.by))} · ${esc(fmt(r.at))}</span>${open?'':`<span class="dn">${ico('check')}Resolved</span>`}</div>
   ${r.text?`<p class="fbt">${esc(r.text)}</p>`:r.type==='recording'?`<p class="fbt">Please record yourself saying this.</p>`:''}
   ${as.length?`<div class="ans">${as.map(a=>`<div class="an"><div class="when">${esc(first(a.by))} · ${esc(fmt(a.at))}</div>${mediaHTML(a)}</div>`).join('')}</div>`:''}
   ${open||!isOwner?replyForm(r):''}
@@ -735,29 +740,29 @@ document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList
 document.addEventListener('focusout',()=>setTimeout(()=>{if(fbPending&&location.hash==='#feedback')renderFeedback()},300));
 document.addEventListener('change',e=>{const i=e.target;if(i.matches&&i.matches('.rf [data-k=media]')){const f=i.closest('.rf'),fl=i.files[0],pv=f.querySelector('.prev');if(pv.dataset.u)URL.revokeObjectURL(pv.dataset.u);pv.innerHTML='';if(fl){const u=URL.createObjectURL(fl);pv.dataset.u=u;pv.innerHTML=`<div class="when" style="margin:0">Play it back before you send:</div>${voiceHTML(u,fl.type)}<div><button class="vlink" type="button" data-unatt>Remove and record again</button></div>`}}
   if(i.matches&&i.matches('.rf input[type=file]')){const f=i.closest('.rf');const n=[...f.querySelectorAll('input[type=file]')].map(x=>x.files[0]&&x.files[0].name).filter(Boolean);f.querySelector('.fsel').textContent=n.length?'Attached: '+n.join(', '):''}});
-/* ---------- hold-to-record voice notes ---------- */
+/* ---------- tap-to-record voice notes ---------- */
 let recSt=null;
-document.addEventListener('pointerdown',async e=>{
+document.addEventListener('click',async e=>{
   const b=e.target.closest&&e.target.closest('[data-hold]');if(!b)return;e.preventDefault();
+  if(recSt){if(recSt.btn===b)endHold();return}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){toast('Recording isn’t supported in this browser. Try Chrome.');return}
-  const f=b.closest('.rf'),st={btn:b,form:f,down:true,chunks:[]};recSt=st;try{b.setPointerCapture(e.pointerId)}catch(_){}
-  stopAudio();
-  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(err){if(recSt===st)recSt=null;toast('Allow microphone access to record a voice note');return}
-  if(!st.down){stream.getTracks().forEach(t=>t.stop());toast('Microphone ready. Press and hold to record.');return}
+  const f=b.closest('.rf'),st={btn:b,form:f,chunks:[],starting:true};recSt=st;stopAudio();
+  const sp=b.querySelector('span');sp.textContent='Starting…';
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(err){recSt=null;sp.textContent='Tap to record';toast('Allow microphone access to record a voice note');return}
+  if(recSt!==st){stream.getTracks().forEach(t=>t.stop());sp.textContent='Tap to record';return}
   const mt=['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t))||'';
   let mr;try{mr=new MediaRecorder(stream,mt?{mimeType:mt,audioBitsPerSecond:32000}:undefined)}catch(err){mr=new MediaRecorder(stream)}
-  st.mr=mr;const sp=b.querySelector('span');
+  st.mr=mr;st.starting=false;
   mr.ondataavailable=ev=>{if(ev.data&&ev.data.size)st.chunks.push(ev.data)};
-  mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());clearInterval(st.timer);b.classList.remove('live');sp.textContent='Hold to record';
-    const dur=(Date.now()-st.t0)/1000;if(dur<0.7){toast('Keep holding the button while you speak');return}
+  mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());clearInterval(st.timer);b.classList.remove('live');b.innerHTML=ico('mic')+'<span>Record again</span>';
+    const dur=(Date.now()-st.t0)/1000;if(dur<0.7){b.innerHTML=ico('mic')+'<span>Tap to record</span>';toast('That was too short. Tap, speak, then tap again to stop.');return}
     const blob=new Blob(st.chunks,{type:(mr.mimeType||'audio/webm').split(';')[0]});f._voice=blob;
     const pv=f.querySelector('.prev');if(pv.dataset.u)URL.revokeObjectURL(pv.dataset.u);const u=URL.createObjectURL(blob);pv.dataset.u=u;
-    pv.innerHTML=`<div class="when" style="margin:0">Voice note, ${mmss(dur)}. Play it back, then send.</div>${voiceHTML(u,'audio/'+(blob.type.split('/')[1]||'webm'))}<div><button class="vlink" type="button" data-unatt>Delete and record again</button></div>`};
-  mr.start(250);st.t0=Date.now();b.classList.add('live');sp.textContent='Recording 0:00 · let go to stop';
-  st.timer=setInterval(()=>{const t=(Date.now()-st.t0)/1000;sp.textContent='Recording '+mmss(t)+' · let go to stop';if(t>=120)endHold()},250);
+    pv.innerHTML=`<div class="when" style="margin:0">Voice note, ${mmss(dur)}. Play it back, then send.</div>${voiceHTML(u,'audio/'+(blob.type.split('/')[1]||'webm'))}<div><button class="vlink" type="button" data-unatt>Delete</button></div>`};
+  mr.start(250);st.t0=Date.now();b.classList.add('live');b.innerHTML=ico('stop')+'<span>Recording 0:00 · tap to stop</span>';
+  st.timer=setInterval(()=>{const t=(Date.now()-st.t0)/1000;const x=b.querySelector('span');if(x)x.textContent='Recording '+mmss(t)+' · tap to stop';if(t>=120)endHold()},250);
 });
-function endHold(){const st=recSt;if(!st)return;st.down=false;recSt=null;if(st.mr&&st.mr.state!=='inactive')st.mr.stop()}
-['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>{if(recSt)endHold()}));
+function endHold(){const st=recSt;if(!st||st.starting)return;recSt=null;if(st.mr&&st.mr.state!=='inactive')st.mr.stop()}
 document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('[data-hold]'))e.preventDefault()});
 
 /* ---------- sign-in ---------- */
@@ -796,7 +801,7 @@ document.addEventListener('submit',async e=>{
   else if(f.matches('[data-rf]')){e.preventDefault();sendAnswer(f)}
 });
 async function sendAnswer(f){
-  if(uploading)return;const req=f.dataset.rf,text=f.querySelector('textarea').value.trim();
+  if(uploading)return;const req=f.dataset.rf,ta=f.querySelector('textarea'),text=ta?ta.value.trim():'';
   const fi=f.querySelector('[data-k=img]'),img=fi&&fi.files[0],med=f._voice||null;
   if(!text&&!img&&!med){toast('Add some text, an image or a recording');return}
   const bt=f.querySelector('[type=submit]'),msg=f.querySelector('.fsel');uploading=true;bt.disabled=true;
