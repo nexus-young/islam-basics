@@ -485,7 +485,7 @@ function phraseHTML(p){
   <div class="fold"><div class="fi"><div class="body">${body}</div>
   ${p.note?`<div class="note">${esc(p.note)}</div>`:''}${p.anote?`<div class="note">${esc(p.anote)}</div>`:''}
   <div class="acts">
-    ${hasAudio(p)?`<button class="pri" data-play="${p.id}" data-lbl="${p.lines?'Play all':'Listen'}">${ico('play')}<span>${p.lines?'Play all':'Listen'}</span></button><button class="ghost" data-loop="${p.id}">${ico('loop')}<span>Repeat</span></button>`:`<span class="note" style="margin:0">No checked recording yet</span>`}
+    ${hasAudio(p)?`<button class="pri" data-play="${p.id}" data-lbl="${p.lines?'Play all':'Listen'}">${ico('play')}<span>${p.lines?'Play all':'Listen'}</span></button><button class="ghost" data-loop="${p.id}">${ico('loop')}<span>Repeat</span></button>`:''}
     ${viewOnly?'':`<button class="acc" data-prac="${p.id}">${ico('mic')}<span>Practise saying it</span></button>`}
   </div>
   <div class="acts small">
