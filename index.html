@@ -130,7 +130,16 @@ th{font-size:14px;color:var(--mute);font-weight:600}
 dialog{border:0;border-radius:22px;padding:0;width:min(640px,calc(100% - 20px));max-height:calc(100% - 20px);background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:rgba(8,14,30,.6)}
 .dlg{padding:22px}
-.dlg .close{float:right}
+.dlg .close{float:none;flex:none}
+.dhead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px}
+.dhead h2{font-size:24px;line-height:1.15}
+.res-top{display:flex;gap:14px;align-items:center;margin-top:8px}.res-top .score{flex:none}
+@media(max-width:560px){.dlg{padding:16px}.dhead h2{font-size:20px}.res-top .score{font-size:36px}#dlg .ar{font-size:26px}}
+.acts.small{flex-wrap:nowrap;gap:6px;margin-top:8px}
+.acts.small button{flex:0 1 auto;min-width:0;min-height:34px;padding:6px 10px;font-size:13px;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acts.small button span{overflow:hidden;text-overflow:ellipsis}
+.acts.small .icon{width:14px;height:14px;flex:none}
+@media(max-width:420px){.acts.small button{padding:6px 7px;font-size:12px}.acts.small .icon{display:none}}
 .mic{width:96px;height:96px;border-radius:50%;background:var(--coral);color:#fff;display:grid;place-items:center;margin:18px auto 8px}
 .mic.live{animation:pulse 1.2s infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,106,61,.6)}100%{box-shadow:0 0 0 22px rgba(255,106,61,0)}}
@@ -460,9 +469,11 @@ function phraseHTML(p){
   <div class="acts">
     ${hasAudio(p)?`<button class="pri" data-play="${p.id}" data-lbl="${p.lines?'Play all':'Listen'}">${ico('play')}<span>${p.lines?'Play all':'Listen'}</span></button><button class="ghost" data-loop="${p.id}">${ico('loop')}<span>Repeat</span></button>`:`<span class="note" style="margin:0">No checked recording yet</span>`}
     ${viewOnly?'':`<button class="acc" data-prac="${p.id}">${ico('mic')}<span>Practise saying it</span></button>`}
-    <button class="ghost" data-hide="${p.id}">${ico('eye')}<span>Test my memory</span></button>
-    ${viewOnly?'':st.mem[p.id]?`<button class="ghost" data-unmem="${p.id}">Revise</button>`:`<button class="ghost" data-mem="${p.id}">${ico('check')}<span>I've memorised it</span></button>`}
-    ${isOwner&&db?`<button class="ghost" data-reqrec="${p.id}">${ico('mic')}<span>Request a recording</span></button>`:''}
+  </div>
+  <div class="acts small">
+    <button class="ghost" data-hide="${p.id}">${ico('eye')}<span>Test memory</span></button>
+    ${viewOnly?'':st.mem[p.id]?`<button class="ghost" data-unmem="${p.id}">Revise</button>`:`<button class="ghost" data-mem="${p.id}">${ico('check')}<span>Memorised</span></button>`}
+    ${isOwner&&db?`<button class="ghost" data-reqrec="${p.id}">${ico('mic')}<span>Request recording</span></button>`:''}
   </div>${recBlock(p)}
   ${hasAudio(p)?`<div class="src">${p.quran?'Recited by Mahmoud Khalil Al-Husary':'Recording from the Hisn al-Muslim audio collection'}</div>`:''}</div></div></article>`;
 }
@@ -506,6 +517,26 @@ function align(expWords,heard){
   while(i>0&&j>0){if(es[i-1]===hs[j-1]&&D[i][j]===D[i-1][j-1]){hit[own[i-1]]++;i--;j--}else if(D[i][j]===D[i-1][j-1]+1){i--;j--}else if(D[i][j]===D[i-1][j]+1)i--;else j--}
   return expWords.map((w,k)=>hit[k]/w.length);
 }
+/* Arabic script to English letters, so you can see how you sounded */
+const TL={'ا':'a','ب':'b','ت':'t','ث':'th','ج':'j','ح':'h','خ':'kh','د':'d','ذ':'dh','ر':'r','ز':'z','س':'s','ش':'sh','ص':'s','ض':'d','ط':'t','ظ':'z','ع':"'",'غ':'gh','ف':'f','ق':'q','ك':'k','ل':'l','م':'m','ن':'n','ه':'h','و':'w','ي':'y','ء':"'",'ة':'h','ى':'a','أ':'a','إ':'i','آ':'aa','ؤ':"'",'ئ':"'",'ٱ':'a'};
+function tlWord(w){ // with vowel marks: follow them; without: a readable guess
+  const ch=[...w],hasV=/[ًٌٍَُِّْٰ]/.test(w),V=/[ًٌٍَُِّْٰ]/;let o='';
+  if(!hasV&&/^ال/.test(w)&&ch.length>2)return 'al-'+tlWord(w.slice(2));
+  for(let i=0;i<ch.length;i++){const c=ch[i],n=ch[i+1]||'';
+    if(c==='َ'||c==='ٰ'){o+='a';continue}if(c==='ُ'){o+='u';continue}if(c==='ِ'){o+='i';continue}
+    if(c==='ً'){o+='an';continue}if(c==='ٌ'){o+='un';continue}if(c==='ٍ'){o+='in';continue}if(c==='ْ'||c==='ـ'||/[ۖ-ۭ]/.test(c))continue;
+    if(c==='ّ'){o=o.replace(/(sh|th|kh|dh|gh|[bdfhjklmnqrstwyz'])([aiu]?)$/,(m,k,v)=>o.slice(0,o.length-m.length).endsWith(k)?m:k+k+v);continue}
+    if(/[أإآؤئء]/.test(c)&&V.test(n)&&n!=='ّ'){if(i>0)o+="'";continue}
+    let t=TL[c];if(t==null){if(/[؀-ۿ]/.test(c))continue;o+=c;continue}
+    if(c==='ا'||c==='ٱ'){t=i===0?(c==='ٱ'?'a':(/ِ/.test(n)?'':'a')):(/a$/.test(o)?'a':'aa')}
+    else if(c==='و'&&i>0&&!V.test(n)){t=/u$/.test(o)?'u':(hasV?'w':'oo')}
+    else if(c==='ي'&&i>0&&!V.test(n)){t=/i$/.test(o)?'i':(hasV?'y':'ee')}
+    else if(!hasV&&i===0&&n&&!/[اويى]/.test(n))t=t+'a';
+    o+=t}
+  return o.replace(/^al(sh|th|dh|[tdrzsn])\1/,'a$1-$1').replace(/a{3,}/g,'aa').replace(/i{3,}/g,'ii').replace(/u{3,}/g,'uu').replace(/^(sh|th|kh|dh|gh|[a-z])\1(?=[aiu])/,'$1')}
+function latin(ar){if(!ar||!/[؀-ۿ]/.test(ar))return ar||'';
+  const exp={};if(prac){const t=target(prac.pid,prac.li);(t.ar||'').split(/\s+/).forEach(w=>{const k=normAr(w).trim();if(k&&!exp[k])exp[k]=tlWord(w)})}
+  return ar.split(/\s+/).filter(Boolean).map(w=>exp[normAr(w).trim()]||tlWord(w)).join(' ').replace(/^./,c=>c.toUpperCase())}
 function tipFor(raw){
   const w=raw.toLowerCase(),t=[];
   if(/['’]/.test(w))t.push("the ʿayn (shown as ') comes from deep in the throat, like a tightened “a”");
@@ -525,7 +556,7 @@ function openPractice(pid){
 }
 function drawPractice(){
   const p=PHR[prac.pid],t=target(prac.pid,prac.li);
-  $('#dlgb').innerHTML=`<button class="ghost close" id="dclose">Close</button><h2 style="font-size:24px">Practise: ${esc(p.t)}</h2>
+  $('#dlgb').innerHTML=`<div class="dhead"><h2>Practise: ${esc(p.t)}</h2><button class="ghost close" id="dclose">Close</button></div>
   ${p.lines?`<div class="acts">${p.lines.map((l,i)=>`<button class="${i===prac.li?'pri':'ghost'}" data-li="${i}">Line ${i+1}</button>`).join('')}<button class="${prac.li==null?'pri':'ghost'}" data-li="all">Whole surah</button></div>`:''}
   <div class="ar ${p.quran?'q':''}">${esc(t.ar)}</div><div class="tr">${esc(t.tr)}</div>
   ${t.seg?`<div class="acts"><button class="pri" id="dplay">${ico('play')}<span>Hear it first</span></button></div>`:''}
@@ -538,7 +569,7 @@ function drawPractice(){
 function drawPracBody(){
   const b=$('#pbody');
   if(dict){
-    b.innerHTML=`<button class="mic" id="micb" aria-label="Start speaking">${ico('mic')}</button><p style="text-align:center;margin:0" id="mics">Tap the button and say it aloud. Tap again when you finish.</p><div class="heard" id="heard">${esc(prac.heard)||'What I hear will show here.'}</div><div id="res"></div>`;
+    b.innerHTML=`<button class="mic" id="micb" aria-label="Start speaking">${ico('mic')}</button><p style="text-align:center;margin:0" id="mics">Tap the button and say it aloud. Tap again when you finish.</p><div class="heard" id="heard">${esc(latin(prac.heard))||'What I hear will show here, in English letters.'}</div><div id="res"></div>`;
     $('#micb').onclick=micClick;
   }else{
     b.innerHTML=`<div class="note">Spoken feedback needs Chrome or Edge (on Android or a computer). On this device, record yourself and compare it with the recording.</div>
@@ -570,7 +601,7 @@ function grade(){
   const score=Math.round(100*ratios.reduce((a,b)=>a+Math.min(1,b),0)/ratios.length);
   const weak=disp.map((w,i)=>({w,r:ratios[i]})).filter(x=>x.r<.75);
   const uniq=[...new Map(weak.map(x=>[x.w.toLowerCase(),x])).values()].slice(0,5);
-  $('#res').innerHTML=`<div style="display:flex;gap:16px;align-items:center;margin-top:8px"><div class="score">${score}%</div><div>${score>=85?'Excellent. Every word came through clearly.':score>=60?'Good effort. A few words to polish.':'Keep practising. Listen again, then go slowly.'}</div></div>
+  $('#res').innerHTML=`<div class="res-top"><div class="score">${score}%</div><div>${score>=85?'Excellent. Every word came through clearly.':score>=60?'Good effort. A few words to polish.':'Keep practising. Listen again, then go slowly.'}</div></div>
   <div class="words">${disp.map((w,i)=>`<span class="w-${cls(ratios[i])}">${esc(w)}</span>`).join('')}</div>
   <div class="when">Green: clear. Yellow: close. Red: missed or unclear.</div>
   ${uniq.length?`<h3 style="font-size:18px;margin-top:14px">Words to work on</h3><ul class="tips">${uniq.map(x=>`<li><b>${esc(x.w)}</b>: ${esc(tipFor(x.w))}</li>`).join('')}</ul>`:''}
@@ -810,8 +841,8 @@ route();
 (async()=>{
   if(!window.claude||!claude.use){dbState='none';return}
   claude.use('dictation').then(d=>{dict=d;if(!d)return;
-    d.onPartial(({text})=>{if(!prac)return;prac.partial=text;const h=$('#heard');if(h)h.textContent=(prac.heard+' '+text).trim()});
-    d.onFinal(({text})=>{if(!prac)return;prac.heard=(prac.heard+' '+text).trim();prac.partial='';const h=$('#heard');if(h)h.textContent=prac.heard});
+    d.onPartial(({text})=>{if(!prac)return;prac.partial=text;const h=$('#heard');if(h)h.textContent=latin((prac.heard+' '+text).trim())});
+    d.onFinal(({text})=>{if(!prac)return;prac.heard=(prac.heard+' '+text).trim();prac.partial='';const h=$('#heard');if(h)h.textContent=latin(prac.heard)});
     d.onState(({state})=>{if(state==='idle'&&listening){listening=false;setMic();setTimeout(grade,250)}});
     if(prac)drawPracBody();
   }).catch(()=>{});
