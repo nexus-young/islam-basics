@@ -156,6 +156,16 @@ dialog::backdrop{background:rgba(8,14,30,.6)}
 :root .score{color:#8fb0ff}
 .tips{margin:8px 0;padding-inline-start:20px}
 .tips li{margin:6px 0}
+/* landing */
+#landing{position:fixed;inset:0;z-index:50;display:none;place-items:center;background:#0d1424 url(landing.jpg) center/cover no-repeat;padding:24px}
+#landing::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(13,20,36,.15) 0%,rgba(13,20,36,.55) 100%)}
+body.landing #landing{display:grid}body.landing{overflow:hidden}
+.lcard{position:relative;text-align:center;background:rgba(13,20,36,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.18);border-radius:24px;padding:30px 26px;width:min(340px,100%);color:#fff}
+.lcard h1{font:700 32px/1.1 Outfit,Inter,sans-serif;margin:12px 0 6px}
+.lcard p{margin:0 0 22px;color:#c9d2e6}
+.gbtn{display:inline-flex;align-items:center;justify-content:center;gap:12px;width:100%;background:#fff;color:#1f1f1f;border-radius:99px;min-height:50px;font:600 16px Inter,sans-serif}
+.gbtn svg{width:20px;height:20px}
+.lcard .lmsg{margin:14px 0 0;font-size:14px;color:#c9d2e6}.lcard .lmsg:empty{display:none}
 /* web app */
 .authb{min-height:36px;padding:6px 14px;font-size:14px;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3);margin-inline-start:6px}
 .authb[hidden]{display:none}
@@ -323,6 +333,7 @@ footer{color:var(--mute);font-size:14px;padding:20px 0 40px;border-top:1px solid
     <div class="pills" id="pills"></div>
   </div>
 </header>
+<div id="landing" role="dialog" aria-label="Sign in"><div class="lcard"><svg width="46" height="46" viewBox="0 0 80 80" aria-hidden="true"><use href="#star"/></svg><h1>Islam basics</h1><p>Learn, practise and track your progress.</p><button class="gbtn" type="button" data-signin id="gsign"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.1 5.3-4.6 7l7.1 5.5c4.2-3.9 7.2-9.6 7.2-17z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.1-5.5c-2 1.4-4.6 2.3-8.8 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg><span>Sign in with Google</span></button><p class="lmsg" id="lmsg"></p></div></div>
 <div class="mini" id="mini"><div class="wrap"><span id="mtitle">Progress</span><div class="bar"><i id="mbar" style="width:0"></i></div><b id="mpct">0%</b></div></div>
 
 <main class="wrap" id="main"><p>Loading…</p></main>
@@ -632,11 +643,17 @@ document.addEventListener('click',e=>{
   const d=b.dataset;
   if(viewOnly&&(d.read||d.unread||d.mem||d.unmem||d.prac)){toast('View only');return}
   if(d.delsup){appSupporters.remove(d.delsup).then(()=>{toast('Removed');renderFeedback(true);const x=$('#supbox');if(x)x.open=true}).catch(()=>toast('Could not remove. Try again.'));return}
-  if(d.delans||d.delreq){if(!isOwner)return;
-    if(b.dataset.armed!=='1'){b.dataset.armed='1';b.dataset.lbl0=b.textContent;b.textContent='Tap again to delete';setTimeout(()=>{if(b.isConnected&&b.dataset.armed==='1'){b.dataset.armed='';b.textContent=b.dataset.lbl0}},4000);return}
-    b.disabled=true;const delAns=a=>{for(const m of [a.img,a.media])if(m&&m.id)db.doc('media/'+m.id).delete().catch(()=>{});return db.doc('answers/'+a.id).delete()};
-    (d.delans?delAns(ans.find(a=>a.id===d.delans)||{id:d.delans}):Promise.all(ans.filter(a=>a.req===d.delreq).map(delAns)).then(()=>db.doc('feedback/'+d.delreq).delete()))
-      .then(()=>toast(d.delans?'Recording removed':'Request deleted')).catch(()=>{b.disabled=false;toast('Could not delete. Try again.')});return}
+  if(d.delans||d.delreq){if(!isOwner||!db)return;const isReq=!!d.delreq,id=d.delreq||d.delans;
+    $('#dlgb').innerHTML=`<div class="dhead"><h2>${isReq?'Delete this request?':'Remove this recording?'}</h2><button class="ghost close" id="dclose">Cancel</button></div><p>${isReq?'The request and every answer and recording in it will be deleted.':'The recording will be removed from the phrase and from Feedback.'} This can’t be undone.</p><div class="acts"><button class="acc" id="dyes">${isReq?'Delete request':'Remove recording'}</button></div><p class="when" id="derr"></p>`;
+    $('#dclose').onclick=()=>$('#dlg').close();
+    $('#dyes').onclick=async()=>{const y=$('#dyes');y.disabled=true;y.textContent='Deleting…';
+      const delAns=async x=>{for(const m of [x.img,x.media])if(m&&m.id)db.doc('media/'+m.id).delete().catch(()=>{});await db.doc('answers/'+x.id).delete()};
+      try{if(isReq){for(const x of ans.filter(x=>x.req===id))await delAns(x);await db.doc('feedback/'+id).delete();fb=fb.filter(r=>r.id!==id);ans=ans.filter(x=>x.req!==id)}
+        else{await delAns(ans.find(x=>x.id===id)||{id});ans=ans.filter(x=>x.id!==id)}
+        $('#dlg').close();if(document.activeElement)document.activeElement.blur();toast(isReq?'Request deleted':'Recording removed');fbChanged();if(location.hash==='#feedback')renderFeedback(true)}
+      catch(err){console.warn(err);y.disabled=false;y.textContent='Try again';const c=String(err&&(err.code||err.message)||'');
+        $('#derr').textContent=/permission/i.test(c)?'The database refused this delete. The Firestore rules may need updating, so tell Claude.':'Could not delete ('+c+'). Check your connection and try again.'}};
+    $('#dlg').showModal();return}
   if(d.reqrec){const p=PHR[d.reqrec];openReq('recording',p.sec,p.id);return}
   if(d.ask){openReq('question',d.ask,null);return}
   if(d.resolve||d.reopen){const id=d.resolve||d.reopen;b.disabled=true;db.doc('feedback/'+id).update(d.resolve?{status:'resolved',resolvedAt:Date.now()}:{status:'open'}).catch(()=>{b.disabled=false;toast('Could not update. Try again.')});return}
@@ -777,6 +794,10 @@ function authBanner(){const a=window.appAccess;if(!a)return '';
   if(a.state==='error')return `<div class="banner"><b>Couldn’t connect. Check your internet connection and reload.</b></div>`;
   return ''}
 function authUI(){const a=window.appAccess,b=$('#authb');if(!a||!b)return;
+  const land=a.state==='signed-out'||a.state==='no-access';document.body.classList.toggle('landing',land);
+  const lm=$('#lmsg'),gs=$('#gsign');
+  if(lm){lm.textContent=a.state==='loading'?'Loading…':a.state==='no-access'?`${a.email} hasn’t been added yet. Ask the learner to add this Google account as a supporter.`:''}
+  if(gs){gs.hidden=a.state==='loading';gs.querySelector('span').textContent=a.state==='no-access'?'Use a different account':'Sign in with Google';gs.toggleAttribute('data-signout',a.state==='no-access')}
   if(a.state==='unconfigured'||a.state==='loading'){b.hidden=true;return}
   b.hidden=false;b.textContent=a.uid?'Sign out':'Sign in';b.dataset.u=a.uid?'1':'';
   const h=location.hash.slice(1)||'home';if((h==='home'||h==='feedback')&&!$('#dlg').open){if(h==='home')renderHome();else renderFeedback(true)}}
