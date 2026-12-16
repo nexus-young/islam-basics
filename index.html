@@ -673,10 +673,22 @@ $('#dlg').addEventListener('close',()=>{stopDict();stopAudio();prac=null;const s
 const fmt=t=>{const d=new Date(t),n=new Date();const same=d.toDateString()===n.toDateString();return same?d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):d.toLocaleDateString([], {day:'numeric',month:'short'})};
 function daysHTML(x){const set=new Set(x.days||[]);const out=[];const d=new Date();d.setDate(d.getDate()-27);for(let i=0;i<28;i++){const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');out.push(`<i class="${set.has(k)?'on':''}" title="${k}"></i>`);d.setDate(d.getDate()+1)}return `<div class="days" aria-label="Active days in the last four weeks">${out.join('')}</div>`}
 function barsHTML(x){return `<div class="mbars">${S.map(s=>{const p=secPct(s,x);return `<div class="mbar"><span style="display:flex;gap:8px;align-items:center"><svg class="icon" aria-hidden="true" style="color:var(--teal)"><use href="#s-${s.id}"/></svg>${s.n}. ${esc(s.title)}</span><div class="pb ${p===100?'done':''}"><i style="width:${p}%"></i></div><b>${p}%</b></div>`}).join('')}</div>`}
+function importProgress(code){
+  try{code=String(code||'').trim();if(!code.startsWith('IB1:'))throw 0;const r=JSON.parse(decodeURIComponent(escape(atob(code.slice(4)))));
+    ['read','quiz','mem'].forEach(k=>st[k]=Object.assign({},r[k]||{},st[k]));
+    Object.entries(r.best||{}).forEach(([k,v])=>{if(st.best[k]==null||v>st.best[k])st.best[k]=v});
+    const seen=new Set();st.log=[...st.log,...(r.log||[])].sort((a,b)=>b.t-a.t).filter(l=>{const k=l.t+l.txt;if(seen.has(k))return false;seen.add(k);return true}).slice(0,80);
+    st.days=[...new Set([...st.days,...(r.days||[])])].sort().slice(-90);
+    save();renderActivity();toast('Progress imported: '+allPct()+'% done')}
+  catch(e){toast('That code didn’t work. Copy it again from the Claude version.')}}
 function renderActivity(){
   $('#main').innerHTML=`<h2>${viewOnly?esc(ownerPoss())+' progress':'Your progress'}</h2><p class="sub">Active days over the last four weeks:</p>${daysHTML(st)}
   ${barsHTML(st)}
-  <h3 style="font-size:20px;margin:22px 0 6px">Recent</h3>${st.log.length?`<ul class="feed">${st.log.slice(0,40).map(l=>`<li><time>${esc(fmt(l.t))}</time><span>${esc(l.txt)}</span></li>`).join('')}</ul>`:`<p class="empty">${viewOnly?'Nothing yet.':'Nothing yet. Start with section 1.'}</p>`}`;
+  <h3 style="font-size:20px;margin:22px 0 6px">Recent</h3>${st.log.length?`<ul class="feed">${st.log.slice(0,40).map(l=>`<li><time>${esc(fmt(l.t))}</time><span>${esc(l.txt)}</span></li>`).join('')}</ul>`:`<p class="empty">${viewOnly?'Nothing yet.':'Nothing yet. Start with section 1.'}</p>`}
+  ${(()=>{const a=window.appAccess;if(!a||!a.uid)return '';return `<section class="fbc" style="margin-top:26px"><h3 style="font-size:18px;margin:0 0 6px">Account</h3><p class="when" style="margin:0 0 10px">Signed in as ${esc(a.email||'')}</p>
+  ${isOwner?`<details><summary style="cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center">Import progress from the Claude version</summary><p class="when">In the Claude version, open Activity and tap “Copy progress for the web app”. Then paste it here.</p><textarea id="impc" rows="3" placeholder="Paste the progress code"></textarea><div class="acts"><button class="pri sm" type="button" id="impb">Import</button></div></details>`:''}
+  <div class="acts"><button class="ghost" type="button" data-signout>Sign out</button></div></section>`})()}`;
+  const ib=$('#impb');if(ib)ib.onclick=()=>importProgress($('#impc').value);
 }
 
 /* ---------- feedback ---------- */
