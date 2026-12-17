@@ -41,7 +41,8 @@ header .pat{position:absolute;inset:0;opacity:.22;pointer-events:none}
 nav{display:flex;gap:4px;flex-wrap:nowrap;white-space:nowrap}.navrow{margin-top:10px;overflow-x:auto;scrollbar-width:none}.navrow::-webkit-scrollbar{display:none}.top{flex-wrap:nowrap}.top .authb{margin-inline-start:auto}
 @media(max-width:420px){nav a{padding:6px 10px;font-size:14px;min-height:36px}}
 .hsec{display:flex;align-items:center;gap:12px;margin-top:14px}.hsec .si{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.14);color:#fff}.hsec .si svg{width:24px;height:24px}.hsec .hn{font-size:13px;opacity:.85}.hsec .ht{font-family:Outfit;font-weight:700;font-size:clamp(24px,6vw,32px);line-height:1.1}
-.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.secbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.secbar .back{margin-bottom:0}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}#hdr.insec .wrap{display:flex;flex-direction:column}#hdr.insec .pills{order:1;margin-top:18px}#hdr.insec .hero{order:2;margin-top:18px}#hdr.insec .bar{order:3;margin-top:8px}#hdr.insec .big{font-size:26px}#hdr.insec .hsec{margin-top:0}
+.secbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.secbar .back{margin-bottom:0}
 nav a{color:#fff;text-decoration:none;padding:8px 12px;border-radius:999px;font-weight:500;font-size:15px;min-height:40px;display:inline-flex;align-items:center}
 nav a[aria-current]{background:rgba(255,255,255,.18)}
 .hero{display:flex;gap:12px;align-items:baseline;margin-top:18px}
@@ -446,7 +447,7 @@ function updHeader(sec){
   sec=sec||S.find(s=>s.id===(location.hash.slice(1)));
   const p=sec?secPct(sec):allPct();
   $('#pct').textContent=p+'%';$('#obar').style.width=p+'%';$('#mbar').style.width=p+'%';$('#mpct').textContent=p+'%';
-  $('#pctl').textContent=(sec?`of section ${sec.n} done`:'of everything done')+(viewOnly?` by ${ownerFirst()}`:'');
+  $('#pctl').textContent=sec?'':'of everything done'+(viewOnly?` by ${ownerFirst()}`:'');$('#hdr').classList.toggle('insec',!!sec);
   $('#mtitle').textContent=sec?sec.title:'Overall progress';
   const mem=Object.keys(st.mem).length,tot=Object.keys(PHR).length,sk=streak();
   $('#pills').innerHTML=sec?`<div class="hsec">${sico(sec.id)}<div><div class="hn">Section ${sec.n} of ${S.length}</div><div class="ht">${esc(sec.title)}</div></div></div>`:(viewOnly?`<span class="lk">${ico('lock')}View only</span>`:'')+`<span>${sk} day streak</span><span>${mem} of ${tot} phrases memorised</span><span>${Object.keys(st.quiz).length} of ${S.length} quizzes passed</span>`;
