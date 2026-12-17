@@ -38,7 +38,10 @@ header .pat{position:absolute;inset:0;opacity:.22;pointer-events:none}
 #hdr .wrap{position:relative;padding-top:22px;padding-bottom:22px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:Outfit;font-weight:600;font-size:18px}
-nav{display:flex;gap:6px;flex-wrap:wrap}
+nav{display:flex;gap:4px;flex-wrap:nowrap;white-space:nowrap}.navrow{margin-top:10px;overflow-x:auto;scrollbar-width:none}.navrow::-webkit-scrollbar{display:none}.top{flex-wrap:nowrap}.top .authb{margin-inline-start:auto}
+@media(max-width:420px){nav a{padding:6px 10px;font-size:14px;min-height:36px}}
+.hsec{display:flex;align-items:center;gap:12px;margin-top:14px}.hsec .si{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.14);color:#fff}.hsec .si svg{width:24px;height:24px}.hsec .hn{font-size:13px;opacity:.85}.hsec .ht{font-family:Outfit;font-weight:700;font-size:clamp(24px,6vw,32px);line-height:1.1}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.secbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.secbar .back{margin-bottom:0}
 nav a{color:#fff;text-decoration:none;padding:8px 12px;border-radius:999px;font-weight:500;font-size:15px;min-height:40px;display:inline-flex;align-items:center}
 nav a[aria-current]{background:rgba(255,255,255,.18)}
 .hero{display:flex;gap:12px;align-items:baseline;margin-top:18px}
@@ -327,8 +330,9 @@ footer{color:var(--mute);font-size:14px;padding:20px 0 40px;border-top:1px solid
 <header id="hdr">
   <div class="wrap">
     <div class="top">
-      <a class="brand" href="#home"><svg width="28" height="28" viewBox="0 0 80 80" aria-hidden="true"><use href="#star"/></svg>Islam basics</a>
-      <nav id="nav"><a href="#home" id="navl">Learn</a><a href="#activity">Activity</a><a href="#feedback">Feedback<span class="nb" id="fbn" hidden></span></a><button class="authb" id="authb" hidden></button></nav>
+      <a class="brand" href="#home"><svg width="28" height="28" viewBox="0 0 80 80" aria-hidden="true"><use href="#star"/></svg>Islam basics</a><button class="authb" id="authb" hidden></button>
+      </div>
+    <div class="navrow"><nav id="nav"><a href="#home" id="navl">Learn</a><a href="#activity">Activity</a><a href="#feedback">Feedback<span class="nb" id="fbn" hidden></span></a></nav>
     </div>
     <div class="hero"><div class="big" id="pct">0%</div><div class="stat" id="pctl">complete</div></div>
     <div class="bar" aria-label="Overall progress"><i id="obar" style="width:0"></i></div>
@@ -445,7 +449,7 @@ function updHeader(sec){
   $('#pctl').textContent=(sec?`of section ${sec.n} done`:'of everything done')+(viewOnly?` by ${ownerFirst()}`:'');
   $('#mtitle').textContent=sec?sec.title:'Overall progress';
   const mem=Object.keys(st.mem).length,tot=Object.keys(PHR).length,sk=streak();
-  $('#pills').innerHTML=(viewOnly?`<span class="lk">${ico('lock')}View only</span>`:'')+`<span>${sk} day streak</span><span>${mem} of ${tot} phrases memorised</span><span>${Object.keys(st.quiz).length} of ${S.length} quizzes passed</span>`;
+  $('#pills').innerHTML=sec?`<div class="hsec">${sico(sec.id)}<div><div class="hn">Section ${sec.n} of ${S.length}</div><div class="ht">${esc(sec.title)}</div></div></div>`:(viewOnly?`<span class="lk">${ico('lock')}View only</span>`:'')+`<span>${sk} day streak</span><span>${mem} of ${tot} phrases memorised</span><span>${Object.keys(st.quiz).length} of ${S.length} quizzes passed</span>`;
 }
 
 /* ---------- home ---------- */
@@ -461,7 +465,7 @@ function renderHome(){
 function renderSection(s){
   const tabs=[];if(s.cards.length)tabs.push(['learn','Learn']);if(s.phrases.length)tabs.push(['say','Listen and practise']);tabs.push(['quiz','Quiz']);
   let t=curTab[s.id]||tabs[0][0];if(!tabs.find(x=>x[0]===t))t=tabs[0][0];
-  $('#main').innerHTML=`<a href="#home" class="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>All sections</a><div class="shead" style="margin-bottom:6px">${sico(s.id)}<div><div class="when">Section ${s.n} of ${S.length}</div><h2 style="margin:0">${esc(s.title)}</h2></div>${isOwner&&db?`<button class="ghost sm" data-ask="${s.id}" style="margin-inline-start:auto">Ask a question</button>`:''}</div>${viewOnly?`<div class="lockn">${ico('lock')}View only. You're seeing ${esc(ownerPoss())} progress.</div>`:''}<div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${k===t}">${l}</button>`).join('')}</div><div id="tabb"></div>
+  $('#main').innerHTML=`<div class="secbar"><a href="#home" class="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>All sections</a>${isOwner&&db?`<button class="ghost sm" data-ask="${s.id}">Ask a question</button>`:''}</div><h2 class="vh">${esc(s.title)}</h2>${viewOnly?`<div class="lockn">${ico('lock')}View only. You're seeing ${esc(ownerPoss())} progress.</div>`:''}<div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${k===t}">${l}</button>`).join('')}</div><div id="tabb"></div>
   <div class="acts" style="justify-content:space-between;margin-top:24px">${s.n>1?`<a href="#${S[s.n-2].id}"><button class="ghost">Previous section</button></a>`:'<span></span>'}${s.n<S.length?`<a href="#${S[s.n].id}"><button class="ghost">Next section</button></a>`:''}</div>`;
   const draw=k=>{curTab[s.id]=k;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===k));
     $('#tabb').innerHTML=k==='learn'?learnHTML(s):k==='say'?s.phrases.map(phraseHTML).join(''):'';if(k==='quiz'){viewOnly?lockedQuiz(s):startQuiz(s)}markPlaying()};
