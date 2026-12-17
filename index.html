@@ -719,7 +719,7 @@ document.addEventListener('click',e=>{
   if(b.matches('[data-showv]')){const w=b.closest('.vwrap');const on=w.classList.toggle('showv');const v=w.querySelector('video');if(on){v.controls=true;w.querySelector('.vn').before(v)}else{v.controls=false;w.querySelector('.vn').append(v)}b.textContent=on?'Hide video':'Show video';return}
   const w=b.closest('.vwrap');const m=w.querySelector('video,audio');
   if(b.matches('[data-seek]')){const r=b.getBoundingClientRect();if(isFinite(m.duration))m.currentTime=m.duration*Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));return}
-  if(m.paused){stopAudio();document.querySelectorAll('.vwrap video,.vwrap audio').forEach(x=>{if(x!==m)x.pause()});m.play().catch(()=>toast('Could not play this recording'))}else m.pause();
+  if(m.paused){stopAudio();if(IOS)audioMode('playback');document.querySelectorAll('.vwrap video,.vwrap audio').forEach(x=>{if(x!==m)x.pause()});m.play().catch(()=>toast('Could not play this recording'))}else m.pause();
 },true);
 function recBlock(p){
   const rs=fb.filter(r=>r.type==='recording'&&r.pid===p.id).sort((x,y)=>x.at-y.at);if(!rs.length)return '';
@@ -778,24 +778,27 @@ document.addEventListener('change',e=>{const i=e.target;if(i.matches&&i.matches(
   if(i.matches&&i.matches('.rf input[type=file]')){const f=i.closest('.rf');const n=[...f.querySelectorAll('input[type=file]')].map(x=>x.files[0]&&x.files[0].name).filter(Boolean);f.querySelector('.fsel').textContent=n.length?'Attached: '+n.join(', '):''}});
 /* ---------- tap-to-record voice notes ---------- */
 let recSt=null;
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function audioMode(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}}
 document.addEventListener('click',async e=>{
   const b=e.target.closest&&e.target.closest('[data-hold]');if(!b)return;e.preventDefault();
   if(recSt){if(recSt.btn===b)endHold();return}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){toast('Recording isn’t supported in this browser. Try Chrome.');return}
   const f=b.closest('.rf'),st={btn:b,form:f,chunks:[],starting:true};recSt=st;stopAudio();
   const sp=b.querySelector('span');sp.textContent='Starting…';
-  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(err){recSt=null;sp.textContent='Tap to record';toast('Allow microphone access to record a voice note');return}
+  audioMode('play-and-record');let stream;try{stream=await navigator.mediaDevices.getUserMedia(IOS?{audio:true}:{audio:{echoCancellation:true,noiseSuppression:true}})}catch(err){recSt=null;sp.textContent='Tap to record';toast('Allow microphone access to record a voice note');return}
   if(recSt!==st){stream.getTracks().forEach(t=>t.stop());sp.textContent='Tap to record';return}
-  const mt=['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+  const mt=(IOS?['audio/mp4','audio/aac','audio/webm;codecs=opus']:['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg;codecs=opus']).find(t=>MediaRecorder.isTypeSupported(t))||'';
   let mr;try{mr=new MediaRecorder(stream,mt?{mimeType:mt,audioBitsPerSecond:32000}:undefined)}catch(err){mr=new MediaRecorder(stream)}
   st.mr=mr;st.starting=false;
   mr.ondataavailable=ev=>{if(ev.data&&ev.data.size)st.chunks.push(ev.data)};
-  mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());clearInterval(st.timer);b.classList.remove('live');b.innerHTML=ico('mic')+'<span>Record again</span>';
+  mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());audioMode('playback');clearInterval(st.timer);b.classList.remove('live');b.innerHTML=ico('mic')+'<span>Record again</span>';
     const dur=(Date.now()-st.t0)/1000;if(dur<0.7){b.innerHTML=ico('mic')+'<span>Tap to record</span>';toast('That was too short. Tap, speak, then tap again to stop.');return}
-    const blob=new Blob(st.chunks,{type:(mr.mimeType||'audio/webm').split(';')[0]});f._voice=blob;
+    if(!st.chunks.length||!st.chunks.reduce((n,c)=>n+c.size,0)){b.innerHTML=ico('mic')+'<span>Tap to record</span>';toast('No sound was recorded. Check microphone access and try again.');return}
+    const blob=new Blob(st.chunks,{type:(mr.mimeType||mt||(IOS?'audio/mp4':'audio/webm')).split(';')[0]});f._voice=blob;
     const pv=f.querySelector('.prev');if(pv.dataset.u)URL.revokeObjectURL(pv.dataset.u);const u=URL.createObjectURL(blob);pv.dataset.u=u;
     pv.innerHTML=`<div class="when" style="margin:0">Voice note, ${mmss(dur)}. Play it back, then send.</div>${voiceHTML(u,'audio/'+(blob.type.split('/')[1]||'webm'))}<div><button class="vlink" type="button" data-unatt>Delete</button></div>`};
-  mr.start(250);st.t0=Date.now();b.classList.add('live');b.innerHTML=ico('stop')+'<span>Recording 0:00 · tap to stop</span>';
+  IOS?mr.start():mr.start(250);st.t0=Date.now();b.classList.add('live');b.innerHTML=ico('stop')+'<span>Recording 0:00 · tap to stop</span>';
   st.timer=setInterval(()=>{const t=(Date.now()-st.t0)/1000;const x=b.querySelector('span');if(x)x.textContent='Recording '+mmss(t)+' · tap to stop';if(t>=120)endHold()},250);
 });
 function endHold(){const st=recSt;if(!st||st.starting)return;recSt=null;if(st.mr&&st.mr.state!=='inactive')st.mr.stop()}
