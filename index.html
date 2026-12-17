@@ -41,7 +41,7 @@ header .pat{position:absolute;inset:0;opacity:.22;pointer-events:none}
 nav{display:flex;gap:4px;flex-wrap:nowrap;white-space:nowrap}.navrow{margin-top:10px;overflow-x:auto;scrollbar-width:none}.navrow::-webkit-scrollbar{display:none}.top{flex-wrap:nowrap}.top .authb{margin-inline-start:auto}
 @media(max-width:420px){nav a{padding:6px 10px;font-size:14px;min-height:36px}}
 .hsec{display:flex;align-items:center;gap:12px;margin-top:14px}.hsec .si{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.14);color:#fff}.hsec .si svg{width:24px;height:24px}.hsec .hn{font-size:13px;opacity:.85}.hsec .ht{font-family:Outfit;font-weight:700;font-size:clamp(24px,6vw,32px);line-height:1.1}
-.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}#hdr.insec .wrap{display:flex;flex-direction:column}#hdr.insec .pills{order:1;margin-top:18px}#hdr.insec .hero{order:2;margin-top:18px}#hdr.insec .bar{order:3;margin-top:8px}#hdr.insec .big{font-size:26px}#hdr.insec .hsec{margin-top:0}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}#hdr.nt,#hdr.nt *{transition:none!important}#hdr.insec .wrap{display:flex;flex-direction:column}#hdr.insec .pills{order:1;margin-top:18px}#hdr.insec .hero{order:2;margin-top:18px}#hdr.insec .bar{order:3;margin-top:8px}#hdr.insec .big{font-size:26px}#hdr.insec .hsec{margin-top:0}
 .secbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.secbar .back{margin-bottom:0}
 nav a{color:#fff;text-decoration:none;padding:8px 12px;border-radius:999px;font-weight:500;font-size:15px;min-height:40px;display:inline-flex;align-items:center}
 nav a[aria-current]{background:rgba(255,255,255,.18)}
@@ -443,11 +443,12 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
   e.preventDefault();curTab[sid]=pid?'say':(sc.cards.length?'learn':'say');if(pid)openSet.add('p:'+pid);goFocus={sec:sid,pid};if(location.hash==='#'+sid)route();else location.hash=sid},true);const openSet=new Set();
 const arrow='<span class="arr" aria-hidden="true"></span>';
 const crow=(key,title,sub,ph)=>`<button class="crow${ph?' ph-c':''}" data-exp="${key}" aria-expanded="false"><span class="tk">${ico('check')}</span><span class="ct">${esc(title)}</span><span class="cs">${sub}</span><span class="cv" aria-hidden="true"></span></button>`;
+['overview','faith','pillars','prayers','kalimas','salah2','duas','ramadan'].forEach(n=>{const i=new Image();i.src='img/'+n+'.jpg'});
 function updHeader(sec){
   sec=sec||S.find(s=>s.id===(location.hash.slice(1)));
   const p=sec?secPct(sec):allPct();
   $('#pct').textContent=p+'%';$('#obar').style.width=p+'%';$('#mbar').style.width=p+'%';$('#mpct').textContent=p+'%';
-  $('#pctl').textContent=sec?'':'of everything done'+(viewOnly?` by ${ownerFirst()}`:'');$('#hdr').classList.toggle('insec',!!sec);
+  $('#pctl').textContent=sec?'':'of everything done'+(viewOnly?` by ${ownerFirst()}`:'');{const h=$('#hdr');if(h.classList.contains('insec')!==!!sec){h.classList.add('nt');h.classList.toggle('insec',!!sec);void h.offsetHeight;requestAnimationFrame(()=>requestAnimationFrame(()=>h.classList.remove('nt')))}}
   $('#mtitle').textContent=sec?sec.title:'Overall progress';
   const mem=Object.keys(st.mem).length,tot=Object.keys(PHR).length,sk=streak();
   $('#pills').innerHTML=sec?`<div class="hsec">${sico(sec.id)}<div><div class="hn">Section ${sec.n} of ${S.length}</div><div class="ht">${esc(sec.title)}</div></div></div>`:(viewOnly?`<span class="lk">${ico('lock')}View only</span>`:'')+`<span>${sk} day streak</span><span>${mem} of ${tot} phrases memorised</span><span>${Object.keys(st.quiz).length} of ${S.length} quizzes passed</span>`;
